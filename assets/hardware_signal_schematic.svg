@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1050" width="1800" height="1050">
+  <rect width="100%" height="100%" fill="#091016"/>
+  <text x="60" y="65" fill="#4de8ff" font-family="monospace" font-size="28" font-weight="bold">DRAWERTHEREMIN GPU — USB HID RAWINPUT TO OPENCL CHLADNI WAVEGUIDE SCHEMATIC</text>
+  <rect x="60" y="140" width="440" height="200" rx="12" fill="#0d1923" stroke="#39ff9c" stroke-width="3"/>
+  <text x="85" y="185" fill="#39ff9c" font-family="monospace" font-size="20" font-weight="bold">SPARE USB MOUSE (VID_1532)</text>
+  <text x="85" y="225" fill="#e0f2fc" font-family="monospace" font-size="16">1000Hz Optical dX/dY -&gt; Pitch &amp; Bow</text>
+  <rect x="60" y="390" width="440" height="200" rx="12" fill="#0d1923" stroke="#4de8ff" stroke-width="3"/>
+  <text x="85" y="435" fill="#4de8ff" font-family="monospace" font-size="20" font-weight="bold">SPARE USB KEYBOARD (VID_046D)</text>
+  <text x="85" y="475" fill="#e0f2fc" font-family="monospace" font-size="16">Raw hDevice ScanCodes -&gt; 32-String Chords</text>
+  <rect x="600" y="250" width="470" height="360" rx="12" fill="#0d1923" stroke="#be96ff" stroke-width="3"/>
+  <text x="625" y="295" fill="#be96ff" font-family="monospace" font-size="20" font-weight="bold">WIN32 RAWINPUT DEMUX (user32.dll)</text>
+  <text x="625" y="340" fill="#e0f2fc" font-family="monospace" font-size="16">Isolates hDevice from Desktop Cursor</text>
+  <text x="625" y="375" fill="#e0f2fc" font-family="monospace" font-size="16">Builds omega[1024] &amp; decay[1024]</text>
+  <rect x="1170" y="160" width="560" height="340" rx="12" fill="#0d1923" stroke="#ff6ea5" stroke-width="3"/>
+  <text x="1195" y="205" fill="#ff6ea5" font-family="monospace" font-size="20" font-weight="bold">RX 6950 XT (gfx1030) OPENCL KERNEL</text>
+  <text x="1195" y="250" fill="#e0f2fc" font-family="monospace" font-size="16">1,024 Coupled Chladni Modal Oscillators</text>
+  <rect x="1170" y="560" width="560" height="240" rx="12" fill="#0d1923" stroke="#39ff9c" stroke-width="3"/>
+  <text x="1195" y="605" fill="#39ff9c" font-family="monospace" font-size="20" font-weight="bold">48 kHz STEREO DAC + XY CRT SCOPE</text>
+  <line x1="500" y1="240" x2="600" y2="360" stroke="#39ff9c" stroke-width="4"/>
+  <line x1="500" y1="490" x2="600" y2="460" stroke="#4de8ff" stroke-width="4"/>
+  <line x1="1070" y1="420" x2="1170" y2="330" stroke="#ff6ea5" stroke-width="4"/>
+  <line x1="1450" y1="500" x2="1450" y2="560" stroke="#39ff9c" stroke-width="4"/>
+</svg>

@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+assets/_slide_*.png
+assets/narration_voice.wav

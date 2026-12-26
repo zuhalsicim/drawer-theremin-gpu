@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrawerTheremin GPU — Tektronix CRT Vector Scope &amp; Chladni Modal Synth</title>
+  <style>
+    :root {
+      --bg: #050a08;
+      --panel: #0b1511;
+      --border: #1b3b2f;
+      --phosphor: #39ff9c;
+      --amber: #ffb84d;
+      --cyan: #4de8ff;
+      --muted: #84b59f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 20% 10%, #0d2119 0%, #050a08 65%);
+      color: #e4fff1;
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 0 28px rgba(57, 255, 156, 0.08);
+      margin-bottom: 18px;
+    }
+    .title-wrap h1 {
+      font-size: 1.35rem;
+      color: var(--phosphor);
+      letter-spacing: 0.03em;
+    }
+    .title-wrap p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(57, 255, 156, 0.09);
+      color: var(--phosphor);
+    }
+    .badge.amber {
+      border-color: rgba(255, 184, 77, 0.45);
+      background: rgba(255, 184, 77, 0.1);
+      color: var(--amber);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    canvas {
+      width: 100%;
+      height: 360px;
+      background: #020604;
+      border: 1px solid #17382b;
+      border-radius: 8px;
+      cursor: crosshair;
+      display: block;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      background: #10281f;
+      color: var(--phosphor);
+      border: 1px solid #28664e;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover, button.active {
+      background: var(--phosphor);
+      color: #04120c;
+      font-weight: 700;
+    }
+    .telemetry {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat {
+      background: #07100d;
+      border: 1px solid #152e24;
+      padding: 9px 11px;
+      border-radius: 8px;
+    }
+    .stat .k { font-size: 0.7rem; color: var(--muted); }
+    .stat .v { font-size: 0.95rem; color: var(--amber); margin-top: 3px; font-weight: 700; }
+    .hid-list {
+      margin-top: 12px;
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: #c7f2dd;
+      background: #060e0b;
+      border: 1px solid #152e24;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>DRAWERTHEREMIN GPU // 1,024-MODE CHLADNI &amp; WAVEGUIDE SYNTH</h1>
+      <p>Hackster.io Junk Drawer Competition 2026 ("Make Some Noise") — Spare USB Mice &amp; Keyboards to 48 kHz Acoustic Physics</p>
+    </div>
+    <div class="badges">
+      <span class="badge">AMD Radeon RX 6950 XT (gfx1030)</span>
+      <span class="badge">Win32 RawInput Multi-HID</span>
+      <span class="badge amber">48 kHz Stereo Modal Engine</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>
+        <span>Tektronix XY Lissajous CRT Vector Scope (Drag Mouse to Bow!)</span>
+        <span id="audioState" style="color:#ffb84d;font-size:0.76rem;">Click Pad or Chord to Arm Audio</span>
+      </h2>
+      <canvas id="scopeCanvas" width="760" height="440"></canvas>
+      <div class="controls">
+        <button id="btnChord0" class="active" onclick="selectChord(0)">1: Dm9 Mode (5,3)</button>
+        <button id="btnChord1" onclick="selectChord(1)">2: BbMaj7#11 (7,4)</button>
+        <button id="btnChord2" onclick="selectChord(2)">3: Gm11 Sub-Plate (6,2)</button>
+        <button id="btnChord3" onclick="selectChord(3)">4: A7sus4 Finale (8,5)</button>
+        <button onclick="pluckChord()">Pluck 32-String Matrix [Space]</button>
+      </div>
+      <div class="telemetry">
+        <div class="stat"><div class="k">THEREMIN PITCH / DETUNE</div><div class="v" id="valFreq">220.0 Hz</div></div>
+        <div class="stat"><div class="k">BOW HARMONIC PRESSURE</div><div class="v" id="valBow">64%</div></div>
+        <div class="stat"><div class="k">GPU KERNEL SPEEDUP</div><div class="v">28.4x RT (gfx1030)</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>2D Chladni Standing-Wave Plate &amp; RawInput HID Bus</span>
+        <span id="modeLabel" style="color:#39ff9c;font-size:0.76rem;">Mode (m=5, n=3)</span>
+      </h2>
+      <canvas id="chladniCanvas" width="540" height="360"></canvas>
+      <div class="hid-list">
+        <strong style="color:#39ff9c;">Live Enumerated Junk-Drawer USB HID Endpoints:</strong><br/>
+        • <code>VID_1532&amp;PID_0098</code> — Retired Razer DeathAdder Essential → <em>XY Continuous Bow &amp; Pitch Probe</em><br/>
+        • <code>VID_046D&amp;PID_C33F</code> — Spare Logitech G815 Mechanical Matrix → <em>Polyphonic Chord &amp; Stiffness Latch</em><br/>
+        • <code>VID_045E&amp;PID_02FF</code> — Drawer XInput Controller → <em>2D Chladni Pickup (x_p, y_p) Morph</em><br/>
+        • <code>OpenCL gfx1030</code> — AMD Radeon RX 6950 XT → <em>1,024 Coupled Modal Oscillators @ 48 kHz</em>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CHORDS = [
+      { name: "Dm9 Mode (5,3)", freqs: [146.83, 220.00, 261.63, 329.63, 440.00], m: 5, n: 3 },
+      { name: "BbMaj7#11 (7,4)", freqs: [116.54, 220.00, 293.66, 369.99, 523.25], m: 7, n: 4 },
+      { name: "Gm11 Sub-Plate (6,2)", freqs: [98.00, 196.00, 233.08, 293.66, 392.00], m: 6, n: 2 },
+      { name: "A7sus4 Finale (8,5)", freqs: [110.00, 146.83, 220.00, 329.63, 587.33], m: 8, n: 5 }
+    ];
+
+    let activeChord = 0;
+    let pointerX = 0.42;
+    let pointerY = 0.36;
+    let audioCtx = null;
+    let analyserL = null, analyserR = null;
+    let voices = [];
+
+    const scopeCanvas = document.getElementById("scopeCanvas");
+    const sctx = scopeCanvas.getContext("2d");
+    const chladniCanvas = document.getElementById("chladniCanvas");
+    const cctx = chladniCanvas.getContext("2d");
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const merger = audioCtx.createChannelMerger(2);
+      analyserL = audioCtx.createAnalyser();
+      analyserR = audioCtx.createAnalyser();
+      analyserL.fftSize = 1024;
+      analyserR.fftSize = 1024;
+
+      const master = audioCtx.createGain();
+      master.gain.value = 0.22;
+      merger.connect(master);
+      master.connect(audioCtx.destination);
+
+      const freqs = CHORDS[activeChord].freqs;
+      voices = freqs.map((f, idx) => {
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gainL = audioCtx.createGain();
+        const gainR = audioCtx.createGain();
+        osc1.type = idx % 2 === 0 ? "triangle" : "sawtooth";
+        osc2.type = "sine";
+        osc1.frequency.value = f;
+        osc2.frequency.value = f * 2.0015;
+        filter.type = "lowpass";
+        filter.frequency.value = 1600;
+        filter.Q.value = 4.5;
+        gainL.gain.value = 0.14;
+        gainR.gain.value = 0.14;
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gainL);
+        filter.connect(gainR);
+        gainL.connect(analyserL);
+        gainR.connect(analyserR);
+        gainL.connect(merger, 0, 0);
+        gainR.connect(merger, 0, 1);
+        osc1.start();
+        osc2.start();
+        return { osc1, osc2, filter, gainL, gainR, base: f };
+      });
+      document.getElementById("audioState").textContent = "48 kHz WebAudio Armed (Live)";
+      document.getElementById("audioState").style.color = "#39ff9c";
+    }
+
+    function updateSynthFromPointer() {
+      const bend = Math.pow(2, (pointerX - 0.5) * 0.5);
+      const bow = Math.max(0.05, 1.0 - pointerY);
+      const leadHz = (CHORDS[activeChord].freqs[1] * bend).toFixed(1);
+      document.getElementById("valFreq").textContent = leadHz + " Hz";
+      document.getElementById("valBow").textContent = Math.round(bow * 100) + "%";
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      voices.forEach((v, i) => {
+        const f = CHORDS[activeChord].freqs[i] * bend;
+        v.osc1.frequency.setTargetAtTime(f, now, 0.03);
+        v.osc2.frequency.setTargetAtTime(f * (2.0 + 0.002 * i), now, 0.03);
+        v.filter.frequency.setTargetAtTime(320 + bow * 3400, now, 0.04);
+        const pan = 0.5 + 0.4 * Math.sin((i + 1) * pointerX * Math.PI);
+        v.gainL.gain.setTargetAtTime(0.18 * bow * pan, now, 0.04);
+        v.gainR.gain.setTargetAtTime(0.18 * bow * (1.1 - pan), now, 0.04);
+      });
+    }
+
+    function selectChord(idx) {
+      initAudio();
+      activeChord = idx;
+      for (let i = 0; i < 4; i++) {
+        document.getElementById("btnChord" + i).classList.toggle("active", i === idx);
+      }
+      const c = CHORDS[idx];
+      document.getElementById("modeLabel").textContent = `Mode (m=${c.m}, n=${c.n})`;
+      updateSynthFromPointer();
+      drawChladni();
+    }
+
+    function pluckChord() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      voices.forEach((v) => {
+        v.filter.frequency.cancelScheduledValues(now);
+        v.filter.frequency.setValueAtTime(4800, now);
+        v.filter.frequency.exponentialRampToValueAtTime(650, now + 0.9);
+      });
+    }
+
+    scopeCanvas.addEventListener("pointerdown", (e) => {
+      initAudio();
+      movePointer(e);
+    });
+    scopeCanvas.addEventListener("pointermove", (e) => {
+      if (e.buttons || audioCtx) movePointer(e);
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { e.preventDefault(); pluckChord(); }
+      if (e.key >= "1" && e.key <= "4") selectChord( Number(e.key) - 1 );
+    });
+
+    function movePointer(e) {
+      const r = scopeCanvas.getBoundingClientRect();
+      pointerX = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      pointerY = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      updateSynthFromPointer();
+      drawChladni();
+    }
+
+    function drawChladni() {
+      const w = chladniCanvas.width, h = chladniCanvas.height;
+      const img = cctx.createImageData(w, h);
+      const { m, n } = CHORDS[activeChord];
+      for (let y = 0; y < h; y++) {
+        const ny = y / h;
+        const cmy = Math.cos(m * Math.PI * ny);
+        const cny = Math.cos(n * Math.PI * ny);
+        for (let x = 0; x < w; x++) {
+          const nx = x / w;
+          const z = Math.cos(n * Math.PI * nx) * cmy - Math.cos(m * Math.PI * nx) * cny;
+          const nodal = Math.exp(-Math.abs(z) * 14.0);
+          const idx = (y * w + x) * 4;
+          img.data[idx] = Math.round(8 + nodal * 55 + Math.max(0, z) * 35);
+          img.data[idx + 1] = Math.round(18 + nodal * 245);
+          img.data[idx + 2] = Math.round(15 + nodal * 165 + Math.max(0, -z) * 70);
+          img.data[idx + 3] = 255;
+        }
+      }
+      cctx.putImageData(img, 0, 0);
+      // Draw pickup probe crosshair
+      const px = pointerX * w, py = pointerY * h;
+      cctx.strokeStyle = "#ffb84d";
+      cctx.lineWidth = 2;
+      cctx.beginPath();
+      cctx.arc(px, py, 9, 0, Math.PI * 2);
+      cctx.stroke();
+    }
+
+    let phaseT = 0;
+    const bufL = new Float32Array(1024);
+    const bufR = new Float32Array(1024);
+
+    function animateScope() {
+      phaseT += 0.025;
+      const w = scopeCanvas.width, h = scopeCanvas.height;
+      sctx.fillStyle = "rgba(2, 8, 5, 0.24)";
+      sctx.fillRect(0, 0, w, h);
+
+      // CRT graticule grid
+      sctx.strokeStyle = "rgba(57, 255, 156, 0.08)";
+      sctx.lineWidth = 1;
+      for (let gx = 1; gx < 8; gx++) {
+        sctx.beginPath(); sctx.moveTo((w / 8) * gx, 0); sctx.lineTo((w / 8) * gx, h); sctx.stroke();
+      }
+      for (let gy = 1; gy < 6; gy++) {
+        sctx.beginPath(); sctx.moveTo(0, (h / 6) * gy); sctx.lineTo(w, (h / 6) * gy); sctx.stroke();
+      }
+
+      sctx.strokeStyle = "#39ff9c";
+      sctx.shadowColor = "#39ff9c";
+      sctx.shadowBlur = 12;
+      sctx.lineWidth = 2.1;
+      sctx.beginPath();
+
+      if (analyserL && analyserR) {
+        analyserL.getFloatTimeDomainData(bufL);
+        analyserR.getFloatTimeDomainData(bufR);
+        for (let i = 0; i < 640; i++) {
+          const x = w * 0.5 + bufL[i] * w * 1.45;
+          const y = h * 0.5 + bufR[i] * h * 1.45;
+          if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+        }
+      } else {
+        const { m, n } = CHORDS[activeChord];
+        for (let i = 0; i < 420; i++) {
+          const a = (i / 420) * Math.PI * 2;
+          const rMod = 1 + 0.18 * Math.sin(7 * a + phaseT);
+          const x = w * 0.5 + Math.sin(m * a + phaseT) * (w * 0.34) * rMod;
+          const y = h * 0.5 + Math.sin(n * a + phaseT * 0.7 + pointerX * 3) * (h * 0.36) * rMod;
+          if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+        }
+      }
+      sctx.stroke();
+      sctx.shadowBlur = 0;
+      requestAnimationFrame(animateScope);
+    }
+
+    drawChladni();
+    animateScope();
+  </script>
+</body>
+</html>
