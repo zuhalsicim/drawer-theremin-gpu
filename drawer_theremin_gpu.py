@@ -319,41 +319,43 @@ class OpenCLModalSynthesizer:
             b_decay = cl.Buffer(self.ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=decay)
             b_gl = cl.Buffer(self.ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=gain_l)
             b_gr = cl.Buffer(self.ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=gain_r)
-            b_env = cl.Buffer(
-                self.ctx,
-                mf.READ_ONLY | mf.COPY_HOST_PTR,
-                hostbuf=excite_env.astype(np.float32),
-            )
             b_sre = cl.Buffer(self.ctx, mf.READ_WRITE | mf.COPY_HOST_PTR, hostbuf=state_re)
             b_sim = cl.Buffer(self.ctx, mf.READ_WRITE | mf.COPY_HOST_PTR, hostbuf=state_im)
 
-            out_l_modes = np.empty((NUM_MODES, num_samples), dtype=np.float32)
-            out_r_modes = np.empty((NUM_MODES, num_samples), dtype=np.float32)
-            b_out_l = cl.Buffer(self.ctx, mf.WRITE_ONLY, out_l_modes.nbytes)
-            b_out_r = cl.Buffer(self.ctx, mf.WRITE_ONLY, out_r_modes.nbytes)
+            env_f32 = np.ascontiguousarray(excite_env, dtype=np.float32)
+            chunk_max = min(num_samples, 16384)
+            b_out_l = cl.Buffer(self.ctx, mf.WRITE_ONLY, NUM_MODES * chunk_max * 4)
+            b_out_r = cl.Buffer(self.ctx, mf.WRITE_ONLY, NUM_MODES * chunk_max * 4)
 
-            self._kernel(
-                self.queue,
-                (NUM_MODES,),
-                None,
-                b_omega,
-                b_decay,
-                b_gl,
-                b_gr,
-                b_env,
-                b_sre,
-                b_sim,
-                b_out_l,
-                b_out_r,
-                np.int32(num_samples),
-                np.float32(bow_harmonic_tilt),
-            )
-            cl.enqueue_copy(self.queue, out_l_modes, b_out_l)
-            cl.enqueue_copy(self.queue, out_r_modes, b_out_r)
-            self.queue.finish()
-
-            left = np.sum(out_l_modes, axis=0)
-            right = np.sum(out_r_modes, axis=0)
+            left = np.empty(num_samples, dtype=np.float32)
+            right = np.empty(num_samples, dtype=np.float32)
+            for start in range(0, num_samples, chunk_max):
+                c_len = min(chunk_max, num_samples - start)
+                env_chunk = np.ascontiguousarray(env_f32[start : start + c_len])
+                b_env = cl.Buffer(self.ctx, mf.READ_ONLY | mf.COPY_HOST_PTR, hostbuf=env_chunk)
+                self._kernel(
+                    self.queue,
+                    (NUM_MODES,),
+                    None,
+                    b_omega,
+                    b_decay,
+                    b_gl,
+                    b_gr,
+                    b_env,
+                    b_sre,
+                    b_sim,
+                    b_out_l,
+                    b_out_r,
+                    np.int32(c_len),
+                    np.float32(bow_harmonic_tilt),
+                )
+                buf_l = np.empty((NUM_MODES, c_len), dtype=np.float32)
+                buf_r = np.empty((NUM_MODES, c_len), dtype=np.float32)
+                cl.enqueue_copy(self.queue, buf_l, b_out_l)
+                cl.enqueue_copy(self.queue, buf_r, b_out_r)
+                self.queue.finish()
+                left[start : start + c_len] = np.sum(buf_l, axis=0)
+                right[start : start + c_len] = np.sum(buf_r, axis=0)
         else:
             # Vectorized NumPy fallback across 1,024 modes
             cos_w = np.cos(omega) * decay
