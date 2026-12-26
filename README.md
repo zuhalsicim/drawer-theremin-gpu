@@ -2,6 +2,9 @@
 
 Built in December 2026 for the **Hackster.io Junk Drawer Competition** (**Make Some Noise** category).
 
+- **Demo Video (0:43, Spoken + 48 kHz GPU Audio):** https://youtu.be/wUkAltzAEgA
+- **Repository:** https://github.com/zuhalsicim/drawer-theremin-gpu
+
 Every developer and PC gamer has a desk drawer holding a retired USB optical mouse with a worn scroll wheel, a spare mechanical keyboard, or an old USB gamepad. Normally, Windows merges all plugged-in mice and keyboards into a single desktop cursor and focus stream, rendering spare peripherals useless.
 
 **DrawerTheremin GPU** resurrects those forgotten USB peripherals—with **zero soldering and zero proprietary kernel drivers**—by demultiplexing their individual hardware `hDevice` handles (`VID`/`PID`) via Win32 Raw Input (`user32.dll` `GetRawInputDeviceList` / `WM_INPUT`) and feeding their 1,000 Hz optical sensor deltas (`ΔX`, `ΔY`) and key scan-codes directly into a **1,024-oscillator coupled stiff-string & 2D Chladni plate physical-modeling waveguide kernel** running in OpenCL on an **AMD Radeon RX 6950 XT (`gfx1030`)** at **48 kHz stereo**.
